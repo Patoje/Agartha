@@ -26,6 +26,12 @@ export function Board({ game, rot, setRot, canAct, onPlace, onMeeple, selectedKi
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{ sx: number; sy: number; vx: number; vy: number; moved: boolean } | null>(null);
+  // Táctil: dedos apoyados (para pellizcar) y casillero elegido esperando confirmación
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; s: number; cx: number; cy: number; vx: number; vy: number } | null>(null);
+  const [touch, setTouch] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
+  const [pending, setPending] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => { setPending(null); }, [game.turn, game.phase]);
 
   // Tamaño del contenedor
   useEffect(() => {
@@ -81,9 +87,10 @@ export function Board({ game, rot, setRot, canAct, onPlace, onMeeple, selectedKi
   });
 
   const rotateNext = (dir: 1 | 3) => {
-    // si estamos sobre un casillero, saltar directo a la próxima rotación válida ahí
-    const rots = hover ? legal.get(key(hover.x, hover.y)) : undefined;
-    const base = hover ? rotFor(key(hover.x, hover.y)) ?? rot : rot;
+    // si estamos sobre un casillero (o hay uno elegido en el celular), saltar a la próxima rotación válida ahí
+    const target = touch ? pending : hover;
+    const rots = target ? legal.get(key(target.x, target.y)) : undefined;
+    const base = target ? rotFor(key(target.x, target.y)) ?? rot : rot;
     for (let i = 1; i <= 4; i++) {
       const r = (base + dir * i) % 4;
       if (!rots || rots.includes(r)) { setRot(r); return; }
@@ -105,10 +112,28 @@ export function Board({ game, rot, setRot, canAct, onPlace, onMeeple, selectedKi
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button === 2) return;
+    if (e.pointerType === 'touch' && !touch) setTouch(true);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      // empieza el pellizco: se cancela el arrastre
+      const [a, b] = [...pointers.current.values()];
+      const r = wrap.current!.getBoundingClientRect();
+      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), s: view.s, cx: (a.x + b.x) / 2 - r.left, cy: (a.y + b.y) / 2 - r.top, vx: view.x, vy: view.y };
+      if (drag.current) drag.current.moved = true;
+      return;
+    }
     drag.current = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
     (e.target as Element).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pz = pinch.current;
+    if (pz && pointers.current.size >= 2) {
+      const [a, b] = [...pointers.current.values()];
+      const s = Math.min(2.5, Math.max(0.25, pz.s * (Math.hypot(a.x - b.x, a.y - b.y) / pz.d)));
+      setView({ s, x: pz.cx - ((pz.cx - pz.vx) * s) / pz.s, y: pz.cy - ((pz.cy - pz.vy) * s) / pz.s });
+      return;
+    }
     const d = drag.current;
     if (d) {
       const dx = e.clientX - d.sx;
@@ -122,6 +147,12 @@ export function Board({ game, rot, setRot, canAct, onPlace, onMeeple, selectedKi
     if (!hover || hover.x !== x || hover.y !== y) setHover({ x, y });
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (pinch.current) {
+      if (pointers.current.size < 2) pinch.current = null;
+      drag.current = null;
+      return;
+    }
     const d = drag.current;
     drag.current = null;
     if (d?.moved || !canAct) return;
@@ -130,8 +161,20 @@ export function Board({ game, rot, setRot, canAct, onPlace, onMeeple, selectedKi
     const y = Math.floor(by / T);
     if (game.phase === 'place') {
       const r = rotFor(key(x, y));
-      if (r !== null) onPlace(x, y, r);
+      if (r === null) { if (touch) setPending(null); return; }
+      // En el celular: primer toque elige el lugar, segundo toque (o "Colocar") confirma
+      if (touch && !(pending && pending.x === x && pending.y === y)) {
+        setPending({ x, y });
+        setRot(r);
+        return;
+      }
+      onPlace(x, y, r);
     }
+  };
+  const confirmPending = () => {
+    if (!pending) return;
+    const r = rotFor(key(pending.x, pending.y));
+    if (r !== null) onPlace(pending.x, pending.y, r);
   };
 
   const centerOn = () => {
@@ -143,19 +186,21 @@ export function Board({ game, rot, setRot, canAct, onPlace, onMeeple, selectedKi
     setView((v) => ({ ...v, x: size.w / 2 - cx * v.s, y: size.h / 2 - cy * v.s }));
   };
 
-  const hoverKey = hover ? key(hover.x, hover.y) : null;
+  const ghostAt = touch ? pending : hover;
+  const hoverKey = ghostAt ? key(ghostAt.x, ghostAt.y) : null;
   const ghostRot = hoverKey ? rotFor(hoverKey) : null;
   const last = game.lastPlaced;
 
   return (
     <div
       ref={wrap}
-      className="board"
+      className={`board ${touch ? 'touch' : ''}`}
       onWheel={onWheel}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerLeave={() => setHover(null)}
+      onPointerCancel={(e) => { pointers.current.delete(e.pointerId); pinch.current = null; drag.current = null; }}
       onDoubleClick={(e) => {
         const { bx, by } = toBoard(e.clientX, e.clientY);
         const t = game.board[key(Math.floor(bx / T), Math.floor(by / T))];
@@ -192,8 +237,8 @@ export function Board({ game, rot, setRot, canAct, onPlace, onMeeple, selectedKi
           })}
 
           {/* Fantasma de la loseta en mano */}
-          {canAct && game.phase === 'place' && game.drawn && hover && ghostRot !== null && (
-            <g transform={`translate(${hover.x * T} ${hover.y * T}) rotate(${ghostRot * 90} 50 50)`} opacity="0.8" style={{ pointerEvents: 'none' }}>
+          {canAct && game.phase === 'place' && game.drawn && ghostAt && ghostRot !== null && (
+            <g transform={`translate(${ghostAt.x * T} ${ghostAt.y * T}) rotate(${ghostRot * 90} 50 50)`} opacity={touch ? 0.92 : 0.8} style={{ pointerEvents: 'none' }}>
               <TileArt tileId={game.drawn} />
             </g>
           )}
@@ -214,13 +259,22 @@ export function Board({ game, rot, setRot, canAct, onPlace, onMeeple, selectedKi
             return (
               <g key={s.seg} className={`spot ${usable ? '' : 'other'}`} transform={`translate(${last.x * T + ax} ${last.y * T + ay})`}
                 onPointerUp={(e) => { e.stopPropagation(); onMeeple(s); }} onPointerDown={(e) => e.stopPropagation()}>
-                <circle r="11" />
+                <circle r={touch ? 17 : 11} />
                 <title>{SPOT_NAMES[s.type]}</title>
               </g>
             );
           })}
         </g>
       </svg>
+      {touch && canAct && game.phase === 'place' && pending && (
+        <div className="touch-confirm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+          <button onClick={() => rotateNext(3)} title="Rotar a la izquierda">⟲</button>
+          <button onClick={() => rotateNext(1)} title="Rotar a la derecha">⟳</button>
+          <button className="primary" onClick={confirmPending}>✓ Colocar</button>
+          <button onClick={() => setPending(null)} title="Elegir otro lugar">✕</button>
+        </div>
+      )}
+      {touch && canAct && game.phase === 'place' && !pending && <div className="touch-hint">Tocá un casillero marcado para ver cómo queda</div>}
       <div className="board-tools">
         <button onClick={() => setView((v) => ({ ...v, s: Math.min(2.5, v.s * 1.2) }))} title="Acercar">＋</button>
         <button onClick={() => setView((v) => ({ ...v, s: Math.max(0.25, v.s / 1.2) }))} title="Alejar">－</button>

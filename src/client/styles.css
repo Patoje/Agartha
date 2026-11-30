@@ -226,3 +226,87 @@ kbd { font-family: inherit; border: 1px solid #a8916a; border-bottom-width: 2px;
 .players li { padding: 4px 8px; }
 .players .supply { font-size: 0.8rem; }
 .turn h2 { margin-bottom: 6px; }
+
+
+/* ═════════════════════════ Celular / pantallas angostas ═════════════════════════ */
+.sheet-handle { display: none; }
+.touch-confirm {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5;
+  display: flex; gap: 8px; background: #f1e6ccee; padding: 8px; border-radius: 14px; box-shadow: 0 6px 20px #000a;
+}
+.touch-confirm button { min-width: 48px; height: 48px; font-size: 1.3rem; padding: 0 12px; }
+.touch-confirm button.primary { font-size: 1.05rem; }
+.touch-hint {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 4; pointer-events: none;
+  background: #000a; color: #f1e6cc; padding: 6px 12px; border-radius: 16px; font-size: 0.85rem; white-space: nowrap;
+}
+.board.touch .board-tools button { width: 46px; height: 46px; }
+
+@media (max-width: 760px) {
+  html, body, #root { height: 100%; overflow: hidden; }
+  .play { flex-direction: column; height: 100dvh; }
+  .board { flex: 1; min-height: 0; }
+  .board-tools { bottom: auto; top: 10px; left: 10px; flex-direction: column; }
+  .touch-hint { top: auto; bottom: 12px; }
+
+  /* El panel pasa a ser una hoja inferior: chica por defecto, se despliega */
+  .side {
+    width: 100% !important; max-height: 38dvh; border-left: none; border-top: 3px solid #8a7350;
+    box-shadow: 0 -6px 18px #0006; transition: max-height 0.25s ease;
+  }
+  .side.open { max-height: 82dvh; }
+  .sheet-handle {
+    display: flex; align-items: center; justify-content: center; gap: 8px; order: -1;
+    width: 100%; border: none; border-radius: 0; background: #e6d6b0; padding: 6px; font-size: 0.85rem; color: var(--ink-soft);
+  }
+  .sheet-handle span { width: 36px; height: 4px; border-radius: 2px; background: #a8916a; }
+  .side header { padding: 6px 10px; }
+  .side header h1 { font-size: 1.15rem; }
+  .side > .turn { padding: 8px 12px; }
+  .preview svg { width: 92px !important; height: 92px !important; }
+  .rotate button { width: 44px; height: 44px; }
+  .turn .hint { display: none; }
+  .side:not(.open) > .players, .side:not(.open) > .log, .side:not(.open) > footer { display: none; }
+  .kinds { flex-direction: row; flex-wrap: wrap; }
+  .kind { flex: 1 1 45%; font-size: 0.85rem; padding: 6px; }
+  .actions { flex-direction: row; flex-wrap: wrap; }
+  .actions button { flex: 1 1 45%; min-height: 44px; }
+  .sound-panel, .sound:not(.floating) .sound-panel { position: fixed; top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; }
+
+  /* Pantallas de inicio, sala y armado */
+  .setup { padding: 22px 12px 40px; gap: 12px; }
+  .setup h1 { font-size: 2.6rem; }
+  .home-actions { flex-direction: column; gap: 12px; }
+  .card { padding: 12px 14px; }
+  .player-row { flex-wrap: wrap; gap: 8px; }
+  .player-row input { flex-basis: 100%; }
+  .colors { flex-wrap: wrap; }
+  .color { width: 30px; height: 30px; }
+  .modes { flex-direction: column; }
+  .seconds button { flex: 1 1 22%; }
+  .row { flex-wrap: wrap; }
+  .row input { flex-basis: 100%; }
+  .row button { flex: 1; min-height: 42px; }
+  button.big { width: 100%; padding: 14px; }
+  .help { padding: 14px; }
+  .help table { font-size: 0.8rem; }
+  .examples { flex-wrap: wrap; }
+  .gallery { padding: 12px; }
+}
+@media (max-width: 760px) {
+  .sheet-handle .grip { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); width: 36px; height: 4px; border-radius: 2px; background: #a8916a; }
+  .sheet-handle { position: relative; padding: 10px 8px 6px; gap: 10px; flex-wrap: wrap; }
+  .sheet-handle span:not(.grip) { display: none; }
+  .mini-score { display: inline-flex; align-items: center; gap: 4px; font-size: 0.9rem; color: var(--ink); }
+  .mini-score i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #0006; display: inline-block; }
+  .mini-score.now { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; }
+  .sheet-handle em { font-style: normal; color: var(--ink-soft); }
+}
+.touch-confirm button { white-space: nowrap; }
+@media (max-width: 760px) {
+  .side.meeple-phase:not(.open) { max-height: 56dvh; }
+  .side.meeple-phase .turn > p { margin: 4px 0; font-size: 0.9rem; }
+}
+@media (max-width: 760px) {
+  .setup, .gallery { height: 100dvh; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+}

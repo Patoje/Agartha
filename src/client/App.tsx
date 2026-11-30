@@ -349,6 +349,7 @@ function GameView({ game, me, act, onExit, exitLabel, footer, offline, roomCode,
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const current = game.current;
   const player = game.players[current];
   const myTurn = me !== null && me === current && game.phase !== 'gameover';
@@ -418,7 +419,14 @@ function GameView({ game, me, act, onExit, exitLabel, footer, offline, roomCode,
         onPlace={(x, y, r) => { setRot(r); send({ type: 'place', x, y, rot: r }); }} onMeeple={onMeeple} selectedKind={kind} />
 
       {help && <HelpPanel options={game.options} onClose={() => setHelp(false)} />}
-      <aside className="side">
+      <aside className={`side ${sheetOpen ? 'open' : ''} ${myTurn && game.phase === 'meeple' ? 'meeple-phase' : ''}`}>
+        <button className="sheet-handle" onClick={() => setSheetOpen(!sheetOpen)} aria-label="Mostrar u ocultar panel">
+          <span className="grip" />
+          {game.players.map((p, i) => (
+            <b key={i} className={`mini-score ${i === current ? 'now' : ''}`}><i style={{ background: p.color }} />{p.score}</b>
+          ))}
+          <em>{sheetOpen ? '▼' : '▲'}</em>
+        </button>
         <header>
           <h1>Agartha</h1>
           {roomCode && <span className="code" title="Código de la sala">Sala {roomCode}</span>}
