@@ -422,7 +422,7 @@ function GameView({ game, me, act, onExit, exitLabel, footer, offline, roomCode,
         <header>
           <h1>Agartha</h1>
           {roomCode && <span className="code" title="Código de la sala">Sala {roomCode}</span>}
-          <button className="info-btn big" title="Cómo se juega y cómo se suma" onClick={() => setHelp(true)}>?</button>
+          <button className="info-btn help-btn" title="Cómo se juega y cómo se suma" onClick={() => setHelp(true)}>?</button>
           <SoundPanel />
           <span className="deck" title="Losetas en el mazo">🂠 {game.deckCount}</span>
         </header>
