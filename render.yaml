@@ -1,0 +1,12 @@
+# Render Blueprint: un servicio web Node gratis para Agartha
+services:
+  - type: web
+    name: agartha
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /salud
+    envVars:
+      - key: NODE_VERSION
+        value: 22.11.0
