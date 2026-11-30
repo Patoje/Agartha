@@ -19,6 +19,8 @@ npm test             # tests del motor, del servidor y de las expansiones
 - `http://localhost:3000/#losetas` — galería de todas las losetas
 
 ## Publicar en Render (gratis)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Patoje/Agartha)
+
 El archivo `render.yaml` ya tiene la configuración:
 - Build: `npm install --include=dev && npm run build`
 - Start: `npm start`
